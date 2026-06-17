@@ -26,7 +26,15 @@ router.get('/:courseId/materials', async (req, res) => {
       res.status(404).json({ success: false, error: 'Course not found' }); return;
     }
     const materials = await getMaterials(req.params.courseId);
-    res.json({ success: true, data: materials ?? { courseId: req.params.courseId } });
+    res.json({
+      success: true,
+      data: materials ?? {
+        courseId: req.params.courseId,
+        topicsText: '', mainStudyMaterialText: '', previousExamsText: '',
+        solutionsText: '', homeworkText: '', videoLinks: [], uploadedFiles: [],
+        updatedAt: new Date().toISOString(),
+      },
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: 'Failed to fetch materials' });
   }

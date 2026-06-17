@@ -142,7 +142,9 @@ export async function gradeAnswer(
 ): Promise<GradingResult> {
   // Fast path for MCQ and True/False — no AI needed
   if (question.type === 'multiple-choice' || question.type === 'true-false') {
-    const correct = userAnswer.trim().toLowerCase() === question.expectedAnswer.trim().toLowerCase();
+    // Normalise both sides to just the leading letter/word so "B" matches "B. Some text"
+    const normalise = (s: string) => s.trim().split(/[\.\s]/)[0].toUpperCase();
+    const correct = normalise(userAnswer) === normalise(question.expectedAnswer);
     return {
       isCorrect: correct,
       score: correct ? 100 : 0,

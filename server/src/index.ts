@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import * as functionsV1 from 'firebase-functions/v1';
 import { config } from './config';
 
 // Initialize Firebase Admin (must be first)
@@ -50,13 +51,21 @@ app.get('/api/health', (_req, res) => {
   res.json({ success: true, data: { status: 'ok', env: config.nodeEnv, timestamp: new Date().toISOString() } });
 });
 
-app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('Unhandled error:', err);
   res.status(500).json({ success: false, error: 'Internal server error' });
 });
 
-app.listen(config.port, () => {
-  console.log(`\n🚀 Server: http://localhost:${config.port}`);
-  console.log(`   AI model : ${config.anthropic.model}`);
-  console.log(`   Firebase : ${config.firebase.projectId}\n`);
-});
+// Only listen when run directly (local dev). When loaded by Firebase CLI or Cloud Functions, skip.
+if (require.main === module) {
+  app.listen(config.port, () => {
+    console.log(`\n🚀 Server: http://localhost:${config.port}`);
+    console.log(`   AI model : ${config.anthropic.model}`);
+    console.log(`   Firebase : ${config.storageBucket}\n`);
+  });
+}
+
+// Firebase Cloud Function export (1st gen — no Cloud Run permissions needed)
+export const api = functionsV1
+  .runWith({ timeoutSeconds: 300, memory: '512MB' })
+  .https.onRequest(app);

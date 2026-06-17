@@ -141,7 +141,7 @@ export default function MaterialsPage() {
               {(materials.videoLinks ?? []).map((url, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm">
                   <a href={url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline truncate">{url}</a>
-                  <button onClick={() => setMaterials(m => ({ ...m, videoLinks: m.videoLinks.filter((_, j) => j !== i) }))}
+                  <button onClick={() => setMaterials(m => ({ ...m, videoLinks: (m.videoLinks ?? []).filter((_, j) => j !== i) }))}
                     className="text-gray-400 hover:text-red-500 flex-shrink-0">✕</button>
                 </li>
               ))}

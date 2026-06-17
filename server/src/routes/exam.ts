@@ -144,7 +144,13 @@ router.post('/:courseId/exams/:examId/submit', async (req, res) => {
       .filter(([, score]) => score < 70)
       .map(([subject]) => subject);
 
-    const { analysis } = await analyzeExamResults(gradedAnswers, course, materials);
+    let analysis = 'Analysis unavailable.';
+    try {
+      const analysisData = await analyzeExamResults(gradedAnswers, course, materials);
+      analysis = analysisData.analysis;
+    } catch (err) {
+      console.error('Exam analysis generation failed:', err);
+    }
 
     const result: ExamResult = {
       id: uuidv4(),

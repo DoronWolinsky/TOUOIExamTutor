@@ -3,11 +3,16 @@ import path from 'path';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
+if (!process.env.ANTHROPIC_API_KEY) {
+  console.warn('⚠️  ANTHROPIC_API_KEY is not set — AI features will fail at runtime');
+}
+
 export const config = {
   port: parseInt(process.env.PORT || '3001', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
   isDev: (process.env.NODE_ENV || 'development') === 'development',
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
+  storageBucket: 'touoiexamtutor.firebasestorage.app',
 
   anthropic: {
     apiKey: process.env.ANTHROPIC_API_KEY || '',
@@ -15,10 +20,7 @@ export const config = {
   },
 
   firebase: {
-    projectId: process.env.FIREBASE_PROJECT_ID || '',
-    clientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',
-    privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
-    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || '',
+    storageBucket: 'touoiexamtutor.firebasestorage.app',
   },
 
   uploads: {

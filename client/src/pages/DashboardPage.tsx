@@ -27,7 +27,7 @@ export default function DashboardPage() {
       refreshProfile();
       setSearchParams({}, { replace: true });
     }
-  }, [justUpgraded]);
+  }, [justUpgraded, refreshProfile, setSearchParams]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this course and all its data?')) return;

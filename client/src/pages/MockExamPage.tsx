@@ -20,7 +20,8 @@ export default function MockExamPage() {
   const setAnswer = (qid: string, val: string) => setAnswers(a => ({ ...a, [qid]: val }));
 
   const handleSubmit = async () => {
-    const unanswered = exam!.questions.filter(q => !answers[q.id]);
+    if (!exam) return;
+    const unanswered = exam.questions.filter(q => !answers[q.id]);
     if (unanswered.length > 0 && !confirm(`${unanswered.length} question(s) unanswered. Submit anyway?`)) return;
     setSubmitting(true);
     try {

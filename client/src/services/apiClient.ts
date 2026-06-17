@@ -1,8 +1,6 @@
 import { auth } from '../firebase/config';
 
-// In development, Vite proxies /api → localhost:3001.
-// In production, set VITE_API_URL to your deployed backend URL (e.g. https://yourapp.railway.app).
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
+const BASE = '/api';
 
 async function getToken(): Promise<string> {
   const user = auth.currentUser;
@@ -21,8 +19,13 @@ async function request<T>(method: string, path: string, body?: unknown, token?: 
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  const json = await res.json();
-  if (!json.success) throw new Error(json.error || 'Request failed');
+  let json: any;
+  try {
+    json = await res.json();
+  } catch {
+    throw new Error(`Server error (${res.status} ${res.statusText})`);
+  }
+  if (!json.success) throw new Error(json.error || `Request failed (${res.status})`);
   return json.data as T;
 }
 
@@ -44,7 +47,8 @@ export async function uploadFile(path: string, file: File, category: string): Pr
     headers: { Authorization: `Bearer ${tok}` },
     body: form,
   });
-  const json = await res.json();
+  let json: any;
+  try { json = await res.json(); } catch { throw new Error(`Upload failed (${res.status})`); }
   if (!json.success) throw new Error(json.error || 'Upload failed');
   return json.data;
 }

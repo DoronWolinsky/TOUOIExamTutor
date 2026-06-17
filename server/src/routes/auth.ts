@@ -32,7 +32,7 @@ router.post('/sync', requireAuth, async (req, res) => {
       profile.name = name;
     }
 
-    res.json({ success: true, data: profile });
+    res.json({ success: true, data: { profile, limits: config.plans[profile.plan] } });
   } catch (err) {
     console.error('Auth sync error:', err);
     res.status(500).json({ success: false, error: 'Failed to sync user profile' });
