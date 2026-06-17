@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth';
 import { getCourse, getMaterials, saveMaterials } from '../storage/firestore';
 import { bucket } from '../firebase/admin';
 import { config } from '../config';
+import { parsePdf } from '../services/pdfParserService';
 import type { CourseMaterials, UploadedFile } from '../types';
 
 const router = Router();
@@ -81,8 +82,12 @@ router.post('/:courseId/materials/upload', upload.single('file'), async (req, re
     const fileRef = bucket.file(storagePath);
     await fileRef.save(req.file.buffer, { contentType: req.file.mimetype });
 
-    // TODO: replace placeholder with real PDF parsing (install pdf-parse)
-    const parsedText = '[PDF uploaded to Firebase Storage. Text extraction coming soon — please also paste the text content in the text area below.]';
+    let parsedText = '';
+    try {
+      parsedText = await parsePdf(req.file.buffer);
+    } catch (err: any) {
+      parsedText = `[Could not extract text: ${err.message}. Please paste the content manually in the text area below.]`;
+    }
 
     const uploadedFile: UploadedFile = {
       id: fileId,
@@ -94,16 +99,32 @@ router.post('/:courseId/materials/upload', upload.single('file'), async (req, re
     };
 
     const existing = await getMaterials(req.params.courseId);
-    await saveMaterials({
-      ...(existing ?? {
-        courseId: req.params.courseId,
-        topicsText: '', mainStudyMaterialText: '', previousExamsText: '',
-        solutionsText: '', homeworkText: '', videoLinks: [],
-      }),
+    const base: CourseMaterials = existing ?? {
       courseId: req.params.courseId,
-      uploadedFiles: [...(existing?.uploadedFiles ?? []), uploadedFile],
+      topicsText: '', mainStudyMaterialText: '', previousExamsText: '',
+      solutionsText: '', homeworkText: '', videoLinks: [], uploadedFiles: [],
       updatedAt: new Date().toISOString(),
-    } as CourseMaterials);
+    };
+
+    // Append extracted text to the matching text field so the AI sees it
+    const categoryFieldMap: Record<string, keyof CourseMaterials> = {
+      mainStudyMaterial:  'mainStudyMaterialText',
+      previousExams:      'previousExamsText',
+      solutions:          'solutionsText',
+      homework:           'homeworkText',
+    };
+    const fieldKey = categoryFieldMap[uploadedFile.category];
+    const updatedField = fieldKey && parsedText && !parsedText.startsWith('[')
+      ? ((base[fieldKey] as string) + (base[fieldKey] ? '\n\n' : '') + `--- ${req.file.originalname} ---\n${parsedText}`)
+      : (base[fieldKey] as string);
+
+    await saveMaterials({
+      ...base,
+      ...(fieldKey ? { [fieldKey]: updatedField } : {}),
+      courseId: req.params.courseId,
+      uploadedFiles: [...(base.uploadedFiles ?? []), uploadedFile],
+      updatedAt: new Date().toISOString(),
+    });
 
     res.json({ success: true, data: uploadedFile });
   } catch (err) {

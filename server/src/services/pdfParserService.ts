@@ -1,23 +1,11 @@
-/**
- * PDF Parser Service
- *
- * TODO: Install pdf-parse or pdfjs-dist and implement real PDF text extraction.
- * Example with pdf-parse:
- *   import pdfParse from 'pdf-parse';
- *   const data = await pdfParse(buffer);
- *   return data.text;
- *
- * For now, this returns a placeholder so the rest of the system can work
- * with uploaded PDFs without crashing.
- */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const pdfParse = require('pdf-parse') as (buf: Buffer) => Promise<{ text: string }>;
 
 export async function parsePdf(buffer: Buffer): Promise<string> {
-  // TODO: replace with real PDF parsing
-  // const pdfParse = require('pdf-parse');
-  // const data = await pdfParse(buffer);
-  // return data.text;
-
-  return '[PDF uploaded — text extraction not yet implemented. Please also paste the text content in the text area below for AI analysis.]';
+  const data = await pdfParse(buffer);
+  const text = data.text?.trim();
+  if (!text) throw new Error('PDF appears to be empty or image-only (no extractable text).');
+  return text;
 }
 
 export function isPdfBuffer(buffer: Buffer): boolean {
